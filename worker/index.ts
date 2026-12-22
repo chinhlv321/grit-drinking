@@ -51,16 +51,7 @@ async function handle(req: Request, env: Env, path: string): Promise<Response> {
 
     const [participants, dates, votes] = await db.batch([
       db.prepare("SELECT * FROM participants WHERE session_id = ?").bind(id),
-      db
-        .prepare(
-          `SELECT pd.*,
-                  (SELECT COUNT(*) FROM votes WHERE proposed_date_id = pd.id AND vote_type = 'free') as vote_count,
-                  (SELECT COUNT(*) FROM votes WHERE proposed_date_id = pd.id AND vote_type = 'busy') as busy_count
-           FROM proposed_dates pd
-           WHERE pd.session_id = ?
-           ORDER BY vote_count DESC, pd.id ASC`
-        )
-        .bind(id),
+      db.prepare("SELECT * FROM proposed_dates WHERE session_id = ? ORDER BY id").bind(id),
       db
         .prepare(
           "SELECT v.proposed_date_id, v.name, v.vote_type FROM votes v JOIN proposed_dates pd ON pd.id = v.proposed_date_id WHERE pd.session_id = ? ORDER BY v.id"
@@ -70,12 +61,12 @@ async function handle(req: Request, env: Env, path: string): Promise<Response> {
 
     const proposed_dates = (dates.results as any[]).map((pd) => {
       const mine = (votes.results as any[]).filter((v) => v.proposed_date_id === pd.id);
-      return {
-        ...pd,
-        voters: mine.filter((v) => v.vote_type === "free").map((v) => v.name),
-        busy_voters: mine.filter((v) => v.vote_type === "busy").map((v) => v.name),
-      };
+      const voters = mine.filter((v) => v.vote_type === "free").map((v) => v.name);
+      const busy_voters = mine.filter((v) => v.vote_type === "busy").map((v) => v.name);
+      // Count here, not in SQL: D1 bills every row a COUNT subquery scans
+      return { ...pd, vote_count: voters.length, busy_count: busy_voters.length, voters, busy_voters };
     });
+    proposed_dates.sort((a, b) => b.vote_count - a.vote_count || a.id - b.id);
     return json({ ...session, participants: participants.results, proposed_dates });
   }
 
