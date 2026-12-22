@@ -675,6 +675,15 @@ export default function App() {
                   </div>
 
                   <div className="space-y-8">
+                    {selectedSession.description && (
+                      <section className="bg-black/5 p-4 sm:p-6 rounded-3xl">
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-black/30 mb-2 flex items-center gap-2">
+                          <MessageSquare size={16} /> Ghi chú từ chủ xị
+                        </h4>
+                        <p className="text-base sm:text-lg text-black/80 leading-relaxed italic break-words">"{selectedSession.description}"</p>
+                      </section>
+                    )}
+
                     {selectedSession.status === 'confirmed' ? (
                       <div className="p-6 sm:p-12 bg-emerald-50 border border-emerald-100 rounded-[40px] text-center shadow-inner">
                         <h3 className="text-emerald-800 font-bold text-2xl mb-4">Kèo đã chốt! 🎉</h3>
@@ -789,15 +798,6 @@ export default function App() {
                             </div>
                           </div>
                       </div>
-                    )}
-
-                    {selectedSession.description && (
-                      <section className="bg-black/5 p-10 rounded-[40px]">
-                        <h4 className="text-xs font-bold uppercase tracking-widest text-black/30 mb-4 flex items-center gap-2">
-                          <MessageSquare size={16} /> Ghi chú từ chủ xị
-                        </h4>
-                        <p className="text-xl text-black/80 leading-relaxed italic">"{selectedSession.description}"</p>
-                      </section>
                     )}
                   </div>
                 </motion.div>
