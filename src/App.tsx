@@ -448,7 +448,7 @@ export default function App() {
     const monthName = new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(currentCalendarDate);
 
     return (
-      <div className="bg-white rounded-3xl p-2 sm:p-6 border border-black/5 shadow-sm">
+      <div className="isolate bg-white rounded-3xl p-2 sm:p-6 border border-black/5 shadow-sm">
         <div className="flex justify-between items-center mb-2 sm:mb-4 px-2 sm:px-0 pt-2 sm:pt-0">
           <h3 className="text-xl sm:text-2xl font-serif font-bold capitalize">{monthName}</h3>
           <div className="flex gap-2">
@@ -493,7 +493,7 @@ export default function App() {
                 key={dateStr}
                 onClick={() => proposedDate && toggleVote(proposedDate.id)}
                 className={`
-                  h-16 sm:h-24 flex flex-col items-start justify-between p-1.5 sm:p-3 rounded-xl sm:rounded-2xl relative transition-all group select-none hover:z-40
+                  h-16 sm:h-24 flex flex-col items-start justify-between p-1.5 sm:p-3 rounded-xl sm:rounded-2xl relative isolate transition-all group select-none hover:z-40
                   ${proposedDate ? 'cursor-pointer' : 'opacity-25 pointer-events-none bg-black/[0.02]'}
                   ${isSelected 
                     ? (voteType === 'free' ? 'bg-[#F27D26] text-white shadow-xl scale-[1.02] z-10' : 'bg-red-500 text-white shadow-xl scale-[1.02] z-10') 
