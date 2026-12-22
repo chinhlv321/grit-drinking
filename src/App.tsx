@@ -38,11 +38,41 @@ interface Session {
   location: string;
   description: string;
   discord_webhook: string;
+  expected_count: number | null;
   status: 'voting' | 'confirmed';
   final_date?: string;
   final_time?: string;
   proposed_dates?: ProposedDate[];
   participants?: Participant[];
+}
+
+// Stacked bar of free / busy / not-voted as % of the expected headcount.
+// `scale` is the % the full width stands for, shared by all rows; above 100 when a date has more voters than expected.
+function VoteBar({ free, busy, expected, scale }: { free: number; busy: number; expected: number; scale: number }) {
+  const parts = [
+    { label: 'rảnh', count: free, color: 'bg-[#F27D26]' },
+    { label: 'bận', count: busy, color: 'bg-red-600' },
+    { label: 'chưa vote', count: Math.max(0, expected - free - busy), color: 'bg-black/15' },
+  ];
+  const pct = (n: number) => Math.round((n / expected) * 100);
+  return (
+    <div
+      role="img"
+      aria-label={parts.map(p => `${pct(p.count)}% ${p.label}`).join(', ')}
+      className="w-24 mt-1.5"
+    >
+      <div className="flex h-1.5">
+        {parts.filter(p => p.count > 0).map(p => (
+          <div
+            key={p.label}
+            title={`${p.count}/${expected} người ${p.label} (${pct(p.count)}%)`}
+            className={`h-full rounded-full border-r-2 border-white bg-clip-padding ${p.color}`}
+            style={{ width: `${(p.count / expected) * 100 / scale * 100}%` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
@@ -54,6 +84,7 @@ export default function App() {
     location: '',
     description: '',
     discord_webhook: '',
+    expected_count: '',
     proposed_dates: [{ date: '', time: '' }]
   });
   const [voterName, setVoterName] = useState(() => localStorage.getItem('nhau_username') || '');
@@ -161,6 +192,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...newSession,
+          expected_count: Number(newSession.expected_count),
           proposed_dates
         })
       });
@@ -180,6 +212,7 @@ export default function App() {
           location: '', 
           description: '', 
           discord_webhook: '', 
+          expected_count: '',
           proposed_dates: [] 
         });
         await fetchSessions(data.id);
@@ -387,6 +420,11 @@ export default function App() {
       prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]
     );
   };
+
+  const expectedCount = selectedSession?.expected_count;
+  const chartScale = expectedCount
+    ? Math.max(100, ...(selectedSession?.proposed_dates || []).map(pd => ((pd.vote_count + pd.busy_count) / expectedCount) * 100))
+    : 100;
 
   const renderCalendar = () => {
     if (!selectedSession) return null;
@@ -647,6 +685,11 @@ export default function App() {
                         <span className="flex items-center gap-2 bg-black/5 text-black/60 px-4 py-1.5 rounded-full text-sm font-semibold">
                           <MapPin size={16} /> {selectedSession.location}
                         </span>
+                        {!!expectedCount && (
+                          <span className="flex items-center gap-2 bg-black/5 text-black/60 px-4 py-1.5 rounded-full text-sm font-semibold">
+                            <Users size={16} /> Dự kiến {expectedCount} người
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -770,8 +813,10 @@ export default function App() {
                                 <tbody>
                                   {[...(selectedSession.proposed_dates || [])].filter(pd => pd.vote_count + pd.busy_count > 0).sort((a, b) => b.vote_count - a.vote_count || a.busy_count - b.busy_count || a.date.localeCompare(b.date)).map(pd => (
                                     <tr key={pd.id} className="border-t border-black/10">
-                                      <td className="px-4 py-2 text-sm font-bold whitespace-nowrap"><span className="capitalize">{formatDate(pd.date)}</span>{pd.time ? ` (${pd.time})` : ''}</td>
-                                      <td className="px-4 py-2 text-xs">
+                                      <td className="px-4 py-2 text-sm font-bold whitespace-nowrap"><span className="capitalize">{formatDate(pd.date)}</span>{pd.time ? ` (${pd.time})` : ''}
+                                        {!!expectedCount && <VoteBar free={pd.vote_count} busy={pd.busy_count} expected={expectedCount} scale={chartScale} />}
+                                      </td>
+                                      <td className="px-4 py-2 text-xs min-w-40">
                                         {pd.voters && pd.voters.length > 0 ? (
                                           <span>
                                             <span className="font-bold text-orange-500 mr-1">{pd.voters.length}</span>
@@ -781,7 +826,7 @@ export default function App() {
                                           </span>
                                         ) : <span className="text-black/30">(không ai)</span>}
                                       </td>
-                                      <td className="px-4 py-2 text-xs">
+                                      <td className="px-4 py-2 text-xs min-w-40">
                                         {pd.busy_voters && pd.busy_voters.length > 0 ? (
                                           <span>
                                             <span className="font-bold text-red-500 mr-1">{pd.busy_voters.length}</span>
@@ -851,6 +896,23 @@ export default function App() {
                     placeholder="Quán nhậu ABC, Nhà thằng Tèo..."
                     value={newSession.location}
                     onChange={(e) => setNewSession({...newSession, location: e.target.value})}
+                    className="w-full px-6 py-4 bg-black/5 rounded-2xl border border-transparent focus:border-black/10 focus:bg-white outline-none transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="expected-count" className="block text-xs font-bold uppercase tracking-widest text-black/40 mb-2">Số người dự kiến</label>
+                  <input 
+                    id="expected-count"
+                    required
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={1000}
+                    step={1}
+                    placeholder="Ví dụ: 10"
+                    value={newSession.expected_count}
+                    onChange={(e) => setNewSession({...newSession, expected_count: e.target.value})}
                     className="w-full px-6 py-4 bg-black/5 rounded-2xl border border-transparent focus:border-black/10 focus:bg-white outline-none transition-all"
                   />
                 </div>

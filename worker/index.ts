@@ -14,11 +14,14 @@ async function handle(req: Request, env: Env, path: string): Promise<Response> {
   }
 
   if (path === "/api/sessions" && method === "POST") {
-    const { title, location, description, discord_webhook, proposed_dates } = body;
+    const { title, location, description, discord_webhook, proposed_dates, expected_count = null } = body;
     if (!title?.trim() || !location?.trim()) return json({ error: "Thiếu tên kèo hoặc địa điểm" }, 400);
+    if (expected_count !== null && (!Number.isInteger(expected_count) || expected_count < 1 || expected_count > 1000)) {
+      return json({ error: "Số người dự kiến phải là số nguyên từ 1 đến 1000" }, 400);
+    }
     const session = await db
-      .prepare("INSERT INTO sessions (title, location, description, discord_webhook) VALUES (?, ?, ?, ?) RETURNING id")
-      .bind(title, location, description || null, discord_webhook || null)
+      .prepare("INSERT INTO sessions (title, location, description, discord_webhook, expected_count) VALUES (?, ?, ?, ?, ?) RETURNING id")
+      .bind(title, location, description || null, discord_webhook || null, expected_count)
       .first<{ id: number }>();
     const sessionId = session!.id;
     if (Array.isArray(proposed_dates) && proposed_dates.length > 0) {
