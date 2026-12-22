@@ -75,6 +75,9 @@ function VoteBar({ free, busy, expected, scale }: { free: number; busy: number; 
   );
 }
 
+// GitHub logins shown in the footer credit
+const CONTRIBUTORS = ['chinhlv321', 'dinhKhanh906', '4Q44'];
+
 export default function App() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);
@@ -856,6 +859,16 @@ export default function App() {
           </div>
         </div>
       </main>
+
+      <footer className="px-4 sm:px-6 lg:px-10 pb-8 text-center text-sm text-black/60">
+        Đóng góp bởi{' '}
+        {CONTRIBUTORS.map((login, i) => (
+          <React.Fragment key={login}>
+            {i > 0 && ', '}
+            <a href={`https://github.com/${login}`} target="_blank" rel="noreferrer" className="font-semibold underline hover:text-[#F27D26]">{login}</a>
+          </React.Fragment>
+        ))}
+      </footer>
 
       {/* Modals */}
       <AnimatePresence>
